@@ -1,6 +1,6 @@
 // Offline cache for the app shell. The speech model is stored separately
 // in IndexedDB by the recognizer itself after the first download.
-const CACHE = 'prompter-v1';
+const CACHE = 'prompter-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'align.js', 'app.js', 'vendor/vosk.js', 'manifest.webmanifest', 'icon.png'];
 
 self.addEventListener('install', e => {

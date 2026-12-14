@@ -70,3 +70,9 @@ input[type=text] { background: var(--panel); color: var(--fg); border: 1px solid
 #segTable td:nth-child(-n+4) { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
 #segTable tr.miss td:last-child { color: var(--red); }
 #results { overflow-y: auto; }
+
+.progress { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.progress .track { height: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.progress .track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress.indeterminate .track i { width: 30% !important; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }

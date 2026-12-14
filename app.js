@@ -44,21 +44,69 @@ function hint(msg) { $('hint').textContent = msg || ''; }
 // ---------- model ----------
 let model = null, modelLoading = null;
 function setModelStatus(text, ok) { $('modelStatus').textContent = text; $('modelStatus').classList.toggle('ok', !!ok); }
+
+// Download progress: percent, MB, speed-based time estimate; then an "unpacking" phase with a stopwatch.
+const prog = { t0: 0, samples: [], phase: '', timer: null, extractT0: 0 };
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return sec < 60 ? sec + ' с' : Math.floor(sec / 60) + ' мин ' + String(sec % 60).padStart(2, '0') + ' с';
+}
+function showProgress(text, frac) {
+  $('progress').classList.remove('hidden');
+  $('progress').classList.toggle('indeterminate', frac == null);
+  if (frac != null) $('progressBar').style.width = (frac * 100).toFixed(1) + '%';
+  $('progressText').textContent = text;
+  if (params.has('voskdebug')) console.log('UI', text);
+}
+function hideProgress() { $('progress').classList.add('hidden'); clearInterval(prog.timer); prog.timer = null; }
+function onModelProgress(msg) {
+  const now = performance.now() / 1000;
+  if (msg.phase === 'download') {
+    if (prog.phase !== 'download') { prog.phase = 'download'; prog.t0 = now; prog.samples = []; }
+    const { loaded, total } = msg;
+    prog.samples.push([now, loaded]);
+    while (prog.samples.length > 2 && now - prog.samples[0][0] > 5) prog.samples.shift(); // speed over last ~5 s
+    const [t1, l1] = prog.samples[0];
+    const speed = now - t1 > 0.5 ? (loaded - l1) / (now - t1) : 0;
+    const mb = x => (x / 1048576).toFixed(1);
+    let text = total ? `Скачивание модели: ${Math.floor(100 * loaded / total)}% · ${mb(loaded)} из ${mb(total)} МБ` : `Скачивание модели: ${mb(loaded)} МБ`;
+    if (speed > 0) text += ` · ${mb(speed)} МБ/с`;
+    if (speed > 0 && total) text += ` · осталось ~${fmtDur((total - loaded) / speed)}`;
+    else if (now - prog.t0 > 1) text += ' · оцениваю время…';
+    showProgress(text, total ? loaded / total : null);
+    setModelStatus('модель: скачивание ' + (total ? Math.floor(100 * loaded / total) + '%' : '…'));
+  } else if (msg.phase === 'extract' || msg.phase === 'cached') {
+    prog.phase = msg.phase; prog.extractT0 = now;
+    const label = msg.phase === 'extract' ? 'Распаковка модели (один раз, обычно до минуты)' : 'Загрузка модели';
+    const tick = () => showProgress(`${label}… ${fmtDur(performance.now() / 1000 - prog.extractT0)}`, null);
+    tick(); clearInterval(prog.timer); prog.timer = setInterval(tick, 1000);
+    setModelStatus(msg.phase === 'extract' ? 'модель: распаковка…' : 'модель: загрузка…');
+  }
+}
+
 function loadModel() {
   if (model) return Promise.resolve(model);
   if (!modelLoading) {
-    setModelStatus(localStorage.getItem('prompter.modelCached') ? 'модель: загрузка…' : 'модель: скачивание (~46 МБ)…');
+    setModelStatus('модель: подготовка…');
+    showProgress('Запуск распознавания… (несколько секунд)', null);
     $('loadModel').disabled = true;
-    modelLoading = Vosk.createModel(MODEL_URL, -1).then(m => {
+    modelLoading = new Promise((resolve, reject) => {
+      const m = new Vosk.Model(MODEL_URL, params.has('voskdebug') ? 2 : -1);
+      m.on('progress', onModelProgress);
+      m.on('load', msg => msg.result ? resolve(m) : reject(new Error('модель не загрузилась')));
+      m.on('error', msg => reject(new Error(msg.error)));
+    }).then(m => {
       model = m;
       localStorage.setItem('prompter.modelCached', '1');
       setModelStatus('модель готова', true);
+      hideProgress();
       $('loadModel').classList.add('hidden');
       return m;
     }).catch(e => {
       modelLoading = null;
       $('loadModel').disabled = false;
       setModelStatus('ошибка загрузки модели');
+      hideProgress();
       throw e;
     });
   }
@@ -155,7 +203,9 @@ async function start() {
   if (!doc.words.length) { hint('Сначала вставьте текст.'); return; }
   hint('');
   let m;
-  try { m = await loadModel(); } catch (e) { hint('Не удалось загрузить модель: ' + e); return; }
+  if (!model) hint('Начнём, как только загрузится модель.');
+  try { m = await loadModel(); } catch (e) { hint('Не удалось загрузить модель: ' + e.message + '. Проверьте интернет и нажмите ещё раз.'); return; }
+  hint('');
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({
