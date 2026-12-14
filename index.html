@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Суфлёр</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ SETUP ============ -->
+<section id="setup" class="view">
+  <header class="bar">
+    <h1>Суфлёр</h1>
+    <span id="modelStatus" class="pill">модель не загружена</span>
+  </header>
+
+  <label class="field grow">
+    <span>Текст <small>(абзацы — через пустую строку)</small></span>
+    <textarea id="script" spellcheck="false" placeholder="Вставьте текст, который нужно прочитать…"></textarea>
+  </label>
+
+  <div class="settings">
+    <label class="field"><span>Размер шрифта <b id="fontVal"></b></span>
+      <input id="font" type="range" min="24" max="96" step="2"></label>
+    <label class="field"><span>Строка чтения <b id="lineVal"></b></span>
+      <input id="line" type="range" min="5" max="60" step="1"></label>
+    <label class="field"><span>Ширина колонки <b id="widthVal"></b></span>
+      <input id="width" type="range" min="40" max="100" step="5"></label>
+    <label class="field"><span>Слово для дубля</span>
+      <input id="keyword" type="text" autocomplete="off"></label>
+    <label class="check"><input id="mirror" type="checkbox"> Зеркально (для стекла)</label>
+    <label class="check"><input id="flip" type="checkbox"> Вверх ногами</label>
+    <label class="check"><input id="showHeard" type="checkbox"> Показывать распознанное</label>
+    <label class="check"><input id="recordAudio" type="checkbox"> Записывать звук</label>
+  </div>
+
+  <div class="actions">
+    <button id="loadModel" class="secondary">Загрузить модель (~46 МБ)</button>
+    <button id="preview" class="secondary">Предпросмотр</button>
+    <button id="start" class="primary">Начать</button>
+  </div>
+  <p id="hint" class="hint"></p>
+</section>
+
+<!-- ============ PROMPTER ============ -->
+<section id="prompter" class="view hidden">
+  <div id="scroller">
+    <div id="text"></div>
+  </div>
+  <div id="readLine"></div>
+  <div id="countdown" class="hidden"></div>
+
+  <div id="hud">
+    <span id="rec" class="dot"></span>
+    <span id="clock">00:00</span>
+    <span id="level"><i></i></span>
+    <span id="heard"></span>
+    <span class="spacer"></span>
+    <button id="btnRetake" title="Дубль: назад к началу фразы">↺ Дубль</button>
+    <button id="btnPause">❚❚</button>
+    <button id="btnStop">■ Готово</button>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section id="results" class="view hidden">
+  <header class="bar">
+    <h1>Запись</h1>
+    <span id="summary" class="pill"></span>
+  </header>
+  <div class="actions wrap">
+    <button id="dlSrt" class="secondary">Субтитры .srt</button>
+    <button id="dlJson" class="secondary">Таймкоды .json</button>
+    <button id="dlAudio" class="secondary">Звук</button>
+    <button id="toSetup" class="secondary">← К тексту</button>
+    <button id="again" class="primary">Записать заново</button>
+  </div>
+  <table id="segTable">
+    <thead><tr><th>#</th><th>Начало</th><th>Конец</th><th>Дубли</th><th>Фраза</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<script src="align.js"></script>
+<script src="vendor/vosk.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
